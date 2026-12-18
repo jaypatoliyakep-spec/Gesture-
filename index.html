@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b0d10">
+<title>MATTER — Digital Sculpting Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d10;--panel:#11161dcc;--line:#ffffff1a;--muted:#9ca6b2;--text:#eef1f4;--accent:#a9d9d0;--accent2:#d4b98b}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 28%,#05060888 100%)}
+header{position:fixed;top:0;left:0;right:0;height:72px;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:2}
+.brand{font-size:13px;font-weight:800;letter-spacing:.34em}
+.brand small{display:block;font-size:9px;font-weight:500;letter-spacing:.2em;color:var(--muted);margin-top:4px}
+.status{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:30px;padding:9px 13px;background:#101419cc;backdrop-filter:blur(14px);font-size:10px;letter-spacing:.12em;color:#c1cbd2}
+.dot{width:7px;height:7px;border-radius:50%;background:#7c8791;box-shadow:0 0 12px currentColor}
+.dot.live{background:#8ee0bd;color:#8ee0bd}
+.dot.warn{background:#e6b86a;color:#e6b86a}
+main{position:fixed;inset:78px 20px 98px;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-start;z-index:2}
+.panel{pointer-events:auto;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(18px);border-radius:17px;padding:14px;width:212px;box-shadow:0 18px 60px #0004}
+.panel h3{margin:0 0 10px;font-size:10px;letter-spacing:.18em;color:#aeb8c1;font-weight:700}
+.tool{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:#dce2e7;text-align:left;font-size:12px;cursor:pointer;transition:.15s}
+.tool:hover{background:#ffffff09}
+.tool.active{background:#b5dcd01d;border-color:#a9d9d04a;color:#d8f3e9}
+.tool .ico{width:24px;height:24px;display:grid;place-items:center;border-radius:7px;background:#ffffff0c;font-size:13px;flex:none}
+.tool span:last-child{margin-left:auto;color:#85919b;font-size:9px}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--line);background:#ffffff08;color:#c9d3dc;border-radius:9px;padding:7px 8px;font-size:10px;cursor:pointer;transition:.15s;text-align:center}
+.chip.active{background:#b5dcd022;border-color:#a9d9d066;color:#dff7ee}
+.info{font-size:10px;color:var(--muted);line-height:1.5;margin-top:10px}
+.right{width:198px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:25px;height:25px;border-radius:50%;border:2px solid #ffffff28;cursor:pointer;padding:0}
+.swatch.active{outline:2px solid var(--accent);outline-offset:2px}
+.controlrow{display:flex;justify-content:space-between;align-items:center;margin:11px 0 4px;font-size:11px;color:#d3d9de}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+#camBox{position:fixed;right:20px;bottom:98px;width:196px;aspect-ratio:4/3;border-radius:13px;overflow:hidden;border:1px solid #a9d9d055;background:#080a0d;display:none;box-shadow:0 15px 40px #0009;z-index:3}
+#cam,#camOverlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#camBox label{position:absolute;left:0;right:0;bottom:0;background:#080a0dd9;padding:5px;text-align:center;font-size:8px;letter-spacing:.14em;color:#c7e7dd}
+#gestureLabel{position:fixed;left:50%;top:76px;transform:translateX(-50%);font-size:10px;letter-spacing:.15em;color:#d0dedc;text-transform:uppercase;pointer-events:none;text-shadow:0 1px 10px #000;z-index:2;background:#0b0d1088;padding:5px 12px;border-radius:99px;border:1px solid #ffffff12;white-space:nowrap}
+footer{position:fixed;bottom:0;left:0;right:0;min-height:80px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(0deg,#080a0df2,#080a0d00);pointer-events:none;z-index:2}
+button{pointer-events:auto;border:1px solid #ffffff22;background:#171d23;color:#e9eef0;border-radius:11px;padding:10px 13px;font:inherit;font-size:11px;cursor:pointer;transition:.16s}
+button:hover{border-color:#a9d9d0aa;background:#202a2e}
+button.primary{background:#b8d8cd;color:#101916;border-color:#c5e8dc;font-weight:750}
+button.primary:hover{background:#cbe6dc}
+button:disabled{opacity:.55;cursor:wait}
+#toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#0e1318dd;border:1px solid #ffffff25;border-radius:12px;padding:11px 16px;font-size:11px;letter-spacing:.12em;opacity:0;pointer-events:none;transition:.2s;z-index:7}
+#help{display:none;position:fixed;inset:0;z-index:8;background:#05070be0;backdrop-filter:blur(12px);padding:18px;align-items:center;justify-content:center}
+.modal{width:min(580px,100%);max-height:90%;overflow:auto;background:#141a20;border:1px solid #ffffff22;border-radius:20px;padding:22px;box-shadow:0 30px 100px #000a}
+.modal h2{margin:0 0 8px;font-size:24px;letter-spacing:-.04em}
+.modal p{font-size:12px;color:#aeb8c1;line-height:1.6}
+.guide{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.guide div{border:1px solid #ffffff18;background:#ffffff06;padding:11px;border-radius:12px}
+.guide b{display:block;font-size:12px;color:#d8eee5;margin-bottom:4px}
+.guide span{font-size:11px;color:#aab4bd;line-height:1.45}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at center,#1c2529,#0b0d10 65%);z-index:6;transition:opacity .45s}
+.loadbox{width:min(390px,88vw)}
+.loadbox h1{font-size:clamp(44px,12vw,74px);letter-spacing:-.09em;margin:0}
+.loadbox p{font-size:12px;color:#aab4bd;line-height:1.6}
+.bar{height:2px;background:#ffffff16;margin:20px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:35%;background:#b8d8cd;animation:load 1.3s ease-in-out infinite alternate}
+@keyframes load{to{transform:translateX(190%)}}
+@media(max-width:740px){
+  header{padding:12px 14px;height:60px}
+  .brand{font-size:11px}
+  .status{font-size:8px;padding:7px 9px}
+  main{inset:68px 10px 96px}
+  .panel{width:152px;padding:10px;border-radius:13px}
+  .right{width:146px}
+  .tool{padding:7px 5px;font-size:10px;gap:6px}
+  .tool .ico{width:20px;height:20px}
+  #camBox{width:128px;right:12px;bottom:98px}
+  #gestureLabel{top:58px;font-size:8px}
+  button{font-size:10px;padding:9px 10px}
+  .info{font-size:9px}
+  .controlrow{font-size:10px}
+  .guide{grid-template-columns:1fr}
+}
+@media(max-width:400px){
+  .panel{width:136px}
+  .right{width:130px}
+  .tool span:last-child{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div class="vignette"></div>
+
+<header>
+  <div class="brand">MATTER<small>DIGITAL SCULPTING STUDIO</small></div>
+  <div class="status"><i class="dot" id="dot"></i><span id="connection">DESKTOP / TOUCH MODE</span></div>
+</header>
+
+<div id="gestureLabel">GRAB / PULL · DRAG ON OBJECT · DRAG OUTSIDE TO ORBIT</div>
+
+<main>
+  <section class="panel">
+    <h3>SCULPT TOOLS</h3>
+    <button class="tool active" data-tool="grab"><span class="ico">✥</span>Grab / Pull <span>1</span></button>
+    <button class="tool" data-tool="push"><span class="ico">◉</span>Push / Inflate <span>2</span></button>
+    <button class="tool" data-tool="indent"><span class="ico">◎</span>Press / Indent <span>3</span></button>
+    <button class="tool" data-tool="smooth"><span class="ico">≈</span>Smooth <span>4</span></button>
+    <button class="tool" data-tool="twist"><span class="ico">⤾</span>Twist <span>5</span></button>
+    <div class="toggles">
+      <button class="chip" id="symBtn" title="Mirror sculpting across X axis">X-Symmetry</button>
+      <button class="chip" id="wireBtn" title="Toggle mesh wireframe">Wireframe</button>
+      <button class="chip" id="invertBtn" title="Invert push direction">Invert</button>
+      <button class="chip" id="spinBtn" title="Toggle gentle auto-rotation">Auto-Spin</button>
+    </div>
+    <div class="info">Drag empty space to orbit. Hold <b>Shift</b> while sculpting to invert Push/Press.</div>
+  </section>
+
+  <section class="panel right">
+    <h3>MATERIAL FINISH</h3>
+    <div class="swatches">
+      <button class="swatch active" data-color="#9ba7a7" data-metal="0.72" data-rough="0.24" style="background:linear-gradient(135deg,#e1e6e3,#4a5659)" title="Brushed Titanium"></button>
+      <button class="swatch" data-color="#c99b69" data-metal="0.82" data-rough="0.28" style="background:linear-gradient(135deg,#ffe0a9,#70401f)" title="Warm Bronze"></button>
+      <button class="swatch" data-color="#a5b8d8" data-metal="0.65" data-rough="0.2" style="background:linear-gradient(135deg,#e1edff,#455b8d)" title="Cobalt Glass"></button>
+      <button class="swatch" data-color="#8faaa0" data-metal="0.45" data-rough="0.38" style="background:linear-gradient(135deg,#d5eee1,#355d50)" title="Celadon Clay"></button>
+      <button class="swatch" data-color="#d2d2d8" data-metal="0.15" data-rough="0.58" style="background:linear-gradient(135deg,#fff,#888)" title="Studio Plaster"></button>
+    </div>
+    <div class="controlrow"><label for="strength">Brush strength</label><output id="strengthVal">55%</output></div>
+    <input id="strength" type="range" min="10" max="100" value="55">
+    <div class="controlrow"><label for="size">Brush size</label><output id="sizeVal">28%</output></div>
+    <input id="size" type="range" min="10" max="65" value="28">
+    <div class="info">Scroll or pinch to zoom. Export saves your current mesh as a standard <code>.obj</code> file.</div>
+  </section>
+</main>
+
+<div id="camBox">
+  <video id="cam" autoplay muted playsinline></video>
+  <canvas id="camOverlay"></canvas>
+  <label id="camStatus">CAMERA · HAND TRACKING</label>
+</div>
+
+<footer>
+  <button class="primary" id="cameraBtn">◎ ENABLE HAND TRACKING</button>
+  <button id="undo">↶ UNDO</button>
+  <button id="reset">RESET</button>
+  <button id="random">RANDOM FORM</button>
+  <button id="exportBtn">↓ EXPORT OBJ</button>
+  <button id="helpBtn">HOW TO USE</button>
+</footer>
+
+<div id="toast"></div>
+<div id="loading">
+  <div class="loadbox">
+    <h1>MATTER.</h1>
+    <p>A tactile digital sculpting studio.<br>Preparing your workspace…</p>
+    <div class="bar"><i></i></div>
+    <p style="font-size:9px;letter-spacing:.18em">INTERACTIVE 3D · HAND TRACKING · OBJ EXPORT</p>
+  </div>
+</div>
+
+<div id="help">
+  <div class="modal">
+    <h2>Shape matter.</h2>
+    <p>MATTER combines real-time 3D sculpting with local browser-based MediaPipe hand tracking. Video stays on your device and is not uploaded anywhere.</p>
+    <div class="guide">
+      <div><b>🤏 Pinch (thumb + index)</b><span>Grab and pull the surface along your hand movement.</span></div>
+      <div><b>✋ Open palm</b><span>Push / inflate the surface outward as you move.</span></div>
+      <div><b>✊ Closed fist</b><span>Press / indent inward to carve dents.</span></div>
+      <div><b>👐 Two hands</b><span>Move hands apart to scale up, closer to compress.</span></div>
+      <div><b>🖱 Mouse / Touch</b><span>Drag on object to sculpt. Drag empty space to orbit. Scroll to zoom.</span></div>
+      <div><b>⌨ Keyboard</b><span>1–5 tools · Z undo · R reset · Space random · X symmetry · W wire.</span></div>
+    </div>
+    <p><b>Camera troubleshooting:</b> Hand tracking requires <b>HTTPS</b> or <b>localhost</b> (not <code>file://</code>). If GPU acceleration fails on older hardware, MATTER automatically falls back to CPU tracking.</p>
+    <button class="primary" id="closeHelp">BACK TO SCULPTING</button>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+// --- Scene Setup ---
+const canvas = $('#view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0b0d10');
+scene.fog = new THREE.Fog('#0b0d10', 14, 34);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 100);
+let camDist = 11.8;
+camera.position.set(0, 0.4, camDist);
+
+scene.add(new THREE.HemisphereLight(0xcbdedb, 0x22252a, 2.0));
+const keyLight = new THREE.DirectionalLight(0xfff0dc, 3.2);
+keyLight.position.set(-4, 6, 7);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x9bbfc8, 2.1);
+fillLight.position.set(5, 1, 4);
+scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0xd5c1a0, 3.4);
+rimLight.position.set(1, -4, -5);
+scene.add(rimLight);
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  new THREE.MeshStandardMaterial({ color: '#101419', roughness: 0.94, metalness: 0.05 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -4.3;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(200, 100, 0x263139, 0x1a2229);
+grid.position.y = -4.28;
+grid.material.transparent = true;
+grid.material.opacity = 0.22;
+scene.add(grid);
+
+const shadow = new THREE.Mesh(
+  new THREE.CircleGeometry(2.3, 64),
+  new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.4 })
+);
+shadow.rotation.x = -Math.PI / 2;
+shadow.position.set(0, -4.27, 0);
+scene.add(shadow);
+
+// --- Sculptable Object ---
+const BASE_RADIUS = 2.15;
+const geometry = new THREE.SphereGeometry(BASE_RADIUS, 96, 68);
+geometry.computeVertexNormals();
+const original = geometry.attributes.position.array.slice();
+
+const material = new THREE.MeshPhysicalMaterial({
+  color: '#9ba7a7',
+  metalness: 0.72,
+  roughness: 0.24,
+  clearcoat: 0.85,
+  clearcoatRoughness: 0.16
+});
+
+const object = new THREE.Mesh(geometry, material);
+scene.add(object);
+
+const wireMat = new THREE.MeshBasicMaterial({
+  color: '#d8e5e0',
+  wireframe: true,
+  transparent: true,
+  opacity: 0.0,
+  depthWrite: false
+});
+const wire = new THREE.Mesh(geometry, wireMat);
+wire.scale.setScalar(1.0015);
+object.add(wire);
+
+const brushRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.92, 1.0, 48),
+  new THREE.MeshBasicMaterial({ color: '#a9d9d0', side: THREE.DoubleSide, transparent: true, opacity: 0.75, depthTest: false })
+);
+brushRing.visible = false;
+brushRing.renderOrder = 10;
+scene.add(brushRing);
+
+// --- State ---
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const clock = new THREE.Clock();
+const dragPlane = new THREE.Plane();
+const planeIntersect = new THREE.Vector3();
+
+const _v = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+const _rel = new THREE.Vector3();
+const _axis = new THREE.Vector3();
+const _local = new THREE.Vector3();
+const _symLocal = new THREE.Vector3();
+const _deltaLocal = new THREE.Vector3();
+const _prevWorld = new THREE.Vector3();
+const _quatTmp = new THREE.Quaternion();
+const _zAxis = new THREE.Vector3(0, 0, 1);
+
+let activeTool = 'grab';
+let brushStrength = 0.55;
+let brushRadius = 28 / 45;
+let symmetryX = false;
+let showWire = false;
+let invertBrush = false;
+let autoSpin = false;
+
+let mode = null;
+let lastPtr = { x: 0, y: 0 };
+let undoStack = [];
+let shiftDown = false;
+
+let handMode = false;
+let stream = null;
+let tracker = null;
+let trackingBusy = false;
+let prevHandPt = null;
+let prevHandGesture = null;
+let prevHandWorld = null;
+let twoStartDist = null;
+let twoStartScale = 1;
+let handRafId = 0;
+
+function notify(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.style.opacity = 1;
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(() => { t.style.opacity = 0; }, 1250);
+}
+
+function snapshot() {
+  undoStack.push(geometry.attributes.position.array.slice());
+  if (undoStack.length > 18) undoStack.shift();
+}
+
+function restore(arr) {
+  geometry.attributes.position.array.set(arr);
+  geometry.attributes.position.needsUpdate = true;
+  geometry.computeVertexNormals();
+}
+
+function undo() {
+  if (!undoStack.length) return notify('NOTHING TO UNDO');
+  restore(undoStack.pop());
+  notify('LAST SCULPT UNDONE');
+}
+
+function resetForm() {
+  snapshot();
+  restore(original);
+  object.scale.setScalar(1);
+  object.rotation.set(0, 0, 0);
+  camDist = 11.8;
+  camera.position.set(0, 0.4, camDist);
+  notify('FORM RESTORED');
+}
+
+function randomForm() {
+  snapshot();
+  const p = geometry.attributes.position;
+  const f1 = 1.8 + Math.random() * 2.2;
+  const f2 = 2.0 + Math.random() * 2.6;
+  const ph = Math.random() * Math.PI * 2;
+  for (let i = 0; i < p.count; i++) {
+    const x = original[i * 3];
+    const y = original[i * 3 + 1];
+    const z = original[i * 3 + 2];
+    const n = Math.sin(x * f1 + y * f2 + ph) * Math.cos(z * f1 + y * 1.4);
+    const f = 1 + n * 0.17;
+    p.setXYZ(i, x * f, y * f, z * f);
+  }
+  p.needsUpdate = true;
+  geometry.computeVertexNormals();
+  notify('NEW FORM GENERATED');
+}
+
+function exportOBJ() {
+  const pos = geometry.attributes.position;
+  const idx = geometry.index;
+  const lines = ['# MATTER Digital Sculpting Studio Export'];
+  const worldV = new THREE.Vector3();
+  object.updateMatrixWorld();
+  for (let i = 0; i < pos.count; i++) {
+    worldV.fromBufferAttribute(pos, i).applyMatrix4(object.matrixWorld);
+    lines.push(`v ${worldV.x.toFixed(5)} ${worldV.y.toFixed(5)} ${worldV.z.toFixed(5)}`);
+  }
+  if (idx) {
+    for (let i = 0; i < idx.count; i += 3) {
+      lines.push(`f ${idx.getX(i) + 1} ${idx.getX(i + 1) + 1} ${idx.getX(i + 2) + 1}`);
+    }
+  } else {
+    for (let i = 0; i < pos.count; i += 3) {
+      lines.push(`f ${i + 1} ${i + 2} ${i + 3}`);
+    }
+  }
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'matter-sculpt.obj';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  notify('EXPORTED MATTER-SCULPT.OBJ');
+}
+
+const toolLabels = {
+  grab: 'GRAB / PULL · DRAG TO SHAPE',
+  push: 'PUSH / INFLATE · BUILD SURFACE',
+  indent: 'PRESS / INDENT · CARVE INWARD',
+  smooth: 'SMOOTH · SOFTEN FORM',
+  twist: 'TWIST · SWIRL LOCAL FORM'
+};
+
+function selectTool(t) {
+  activeTool = t;
+  $$('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+  if (!handMode) $('#gestureLabel').textContent = toolLabels[t];
+}
+
+$$('.tool').forEach(b => b.onclick = () => selectTool(b.dataset.tool));
+$$('.swatch').forEach(b => {
+  b.onclick = () => {
+    $$('.swatch').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    material.color.set(b.dataset.color);
+    material.metalness = Number(b.dataset.metal);
+    material.roughness = Number(b.dataset.rough);
+  };
+});
+
+$('#strength').oninput = e => {
+  brushStrength = e.target.value / 100;
+  $('#strengthVal').textContent = e.target.value + '%';
+};
+$('#size').oninput = e => {
+  brushRadius = e.target.value / 45;
+  $('#sizeVal').textContent = e.target.value + '%';
+  brushRing.scale.setScalar(brushRadius * object.scale.x);
+};
+
+$('#symBtn').onclick = e => {
+  symmetryX = !symmetryX;
+  e.currentTarget.classList.toggle('active', symmetryX);
+  notify(symmetryX ? 'X-SYMMETRY ON' : 'X-SYMMETRY OFF');
+};
+$('#wireBtn').onclick = e => {
+  showWire = !showWire;
+  wireMat.opacity = showWire ? 0.16 : 0.0;
+  e.currentTarget.classList.toggle('active', showWire);
+};
+$('#invertBtn').onclick = e => {
+  invertBrush = !invertBrush;
+  e.currentTarget.classList.toggle('active', invertBrush);
+  notify(invertBrush ? 'BRUSH INVERTED' : 'BRUSH NORMAL');
+};
+$('#spinBtn').onclick = e => {
+  autoSpin = !autoSpin;
+  e.currentTarget.classList.toggle('active', autoSpin);
+};
+
+$('#undo').onclick = undo;
+$('#reset').onclick = resetForm;
+$('#random').onclick = randomForm;
+$('#exportBtn').onclick = exportOBJ;
+$('#helpBtn').onclick = () => $('#help').style.display = 'flex';
+$('#closeHelp').onclick = () => $('#help').style.display = 'none';
+$('#help').onclick = e => { if (e.target.id === 'help') $('#help').style.display = 'none'; };
+
+addEventListener('keydown', e => {
+  if (e.key === 'Shift') shiftDown = true;
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase();
+  if ('12345'.includes(k)) selectTool(['grab', 'push', 'indent', 'smooth', 'twist'][Number(k) - 1]);
+  else if (k === 'z') undo();
+  else if (k === 'r') resetForm();
+  else if (k === 'x') $('#symBtn').click();
+  else if (k === 'w') $('#wireBtn').click();
+  else if (k === ' ') { e.preventDefault(); randomForm(); }
+  else if (k === '[') object.scale.setScalar(THREE.MathUtils.clamp(object.scale.x * 0.94, 0.55, 1.8));
+  else if (k === ']') object.scale.setScalar(THREE.MathUtils.clamp(object.scale.x * 1.06, 0.55, 1.8));
+  else if (k === 'arrowleft') object.rotation.y -= 0.14;
+  else if (k === 'arrowright') object.rotation.y += 0.14;
+  else if (k === 'arrowup') object.rotation.x -= 0.14;
+  else if (k === 'arrowdown') object.rotation.x += 0.14;
+});
+addEventListener('keyup', e => { if (e.key === 'Shift') shiftDown = false; });
+
+function hitObject(x, y) {
+  ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.intersectObject(object, false)[0] || null;
+}
+
+function updateBrushRing(hit) {
+  if (!hit || handMode) {
+    brushRing.visible = false;
+    return;
+  }
+  brushRing.visible = true;
+  brushRing.position.copy(hit.point);
+  const worldNormal = hit.face.normal.clone().transformDirection(object.matrixWorld).normalize();
+  _quatTmp.setFromUnitVectors(_zAxis, worldNormal);
+  brushRing.quaternion.copy(_quatTmp);
+  brushRing.position.addScaledVector(worldNormal, 0.015);
+  brushRing.scale.setScalar(brushRadius * object.scale.x);
+}
+
+function applyDeformAtLocal(localCenter, tool, amount, deltaLocal) {
+  const p = geometry.attributes.position;
+  const r = brushRadius;
+  const r2 = r * r;
+  const dirSign = (invertBrush ^ shiftDown) ? -1 : 1;
+  _axis.copy(localCenter).normalize();
+  let moved = 0;
+
+  for (let i = 0; i < p.count; i++) {
+    _v.fromBufferAttribute(p, i);
+    const d2 = _v.distanceToSquared(localCenter);
+    if (d2 > r2) continue;
+    const d = Math.sqrt(d2);
+    const fall = (1 - d / r) * (1 - d / r);
+    const s = brushStrength * amount * fall;
+    _dir.copy(_v).normalize();
+
+    if (tool === 'grab') {
+      if (deltaLocal) {
+        _v.addScaledVector(deltaLocal, Math.min(1.6, fall * (0.75 + brushStrength * 0.9)));
+      } else {
+        _v.addScaledVector(_dir, s * 0.09 * dirSign);
+      }
+    } else if (tool === 'push') {
+      _v.addScaledVector(_dir, s * 0.14 * dirSign);
+    } else if (tool === 'indent') {
+      _v.addScaledVector(_dir, -s * 0.14 * dirSign);
+    } else if (tool === 'smooth') {
+      _dir.multiplyScalar(BASE_RADIUS);
+      _v.lerp(_dir, Math.min(0.28, s * 0.25));
+    } else if (tool === 'twist') {
+      _rel.subVectors(_v, localCenter).applyAxisAngle(_axis, s * 1.45 * dirSign);
+      _v.copy(localCenter).add(_rel);
+    }
+
+    const len = _v.length();
+    if (len < 0.35) _v.multiplyScalar(0.35 / (len || 1));
+    else if (len > 4.6) _v.multiplyScalar(4.6 / len);
+
+    p.setXYZ(i, _v.x, _v.y, _v.z);
+    moved++;
+  }
+  return moved;
+}
+
+function deformWorld(worldPt, tool = activeTool, amount = 1, deltaWorld = null) {
+  _local.copy(worldPt);
+  object.worldToLocal(_local);
+
+  let dLocal = null;
+  if (deltaWorld) {
+    dLocal = _deltaLocal.copy(deltaWorld).divideScalar(object.scale.x || 1);
+    const invQ = _quatTmp.copy(object.quaternion).invert();
+    dLocal.applyQuaternion(invQ);
+  }
+
+  let moved = applyDeformAtLocal(_local, tool, amount, dLocal);
+
+  if (symmetryX) {
+    _symLocal.set(-_local.x, _local.y, _local.z);
+    let symDelta = null;
+    if (dLocal) symDelta = new THREE.Vector3(-dLocal.x, dLocal.y, dLocal.z);
+    moved += applyDeformAtLocal(_symLocal, tool, amount, symDelta);
+  }
+
+  if (moved) {
+    geometry.attributes.position.needsUpdate = true;
+    geometry.computeVertexNormals();
+  }
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (e.target.closest('button,.panel')) return;
+  lastPtr = { x: e.clientX, y: e.clientY };
+  const hit = hitObject(e.clientX, e.clientY);
+  if (hit && e.button === 0) {
+    snapshot();
+    mode = 'sculpt';
+    _prevWorld.copy(hit.point);
+    const camDir = camera.getWorldDirection(new THREE.Vector3()).negate();
+    dragPlane.setFromNormalAndCoplanarPoint(camDir, hit.point);
+    canvas.setPointerCapture?.(e.pointerId);
+    if (activeTool !== 'grab') {
+      deformWorld(hit.point, activeTool, 1, null);
+    }
+    updateBrushRing(hit);
+  } else {
+    mode = 'orbit';
+    canvas.style.cursor = 'grabbing';
+    canvas.setPointerCapture?.(e.pointerId);
+    brushRing.visible = false;
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  const dx = e.clientX - lastPtr.x;
+  const dy = e.clientY - lastPtr.y;
+  lastPtr = { x: e.clientX, y: e.clientY };
+
+  if (mode === 'orbit') {
+    object.rotation.y += dx * 0.0085;
+    object.rotation.x = THREE.MathUtils.clamp(object.rotation.x + dy * 0.0085, -1.45, 1.45);
+    return;
+  }
+
+  if (mode === 'sculpt') {
+    if (activeTool === 'grab') {
+      ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
+        const deltaWorld = planeIntersect.clone().sub(_prevWorld);
+        if (deltaWorld.lengthSq() > 0.00001) {
+          deformWorld(_prevWorld, 'grab', 1, deltaWorld);
+          _prevWorld.copy(planeIntersect);
+        }
+      }
+    } else {
+      const hit = hitObject(e.clientX, e.clientY);
+      if (hit) {
+        deformWorld(hit.point, activeTool, 0.72, null);
+        updateBrushRing(hit);
+      }
+    }
+    return;
+  }
+
+  const hover = hitObject(e.clientX, e.clientY);
+  updateBrushRing(hover);
+});
+
+function endPointer() {
+  mode = null;
+  canvas.style.cursor = 'crosshair';
+}
+addEventListener('pointerup', endPointer);
+addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerleave', () => { brushRing.visible = false; });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.006, 5.5, 22);
+  camera.position.z = camDist;
+}, { passive: false });
+
+let touchDist = 0, touchScale = 1;
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) {
+    touchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    touchScale = object.scale.x;
+    mode = null;
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 2 && touchDist) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    object.scale.setScalar(THREE.MathUtils.clamp((touchScale * d) / touchDist, 0.55, 1.8));
+  }
+}, { passive: true });
+canvas.addEventListener('touchend', () => { touchDist = 0; });
+
+// --- MediaPipe Hand Tracking ---
+const video = $('#cam');
+const overlay = $('#camOverlay');
+const octx = overlay.getContext('2d');
+
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20],[0,17]
+];
+
+function drawHandOverlay(hands) {
+  if (overlay.width !== video.videoWidth || overlay.height !== video.videoHeight) {
+    overlay.width = video.videoWidth || 320;
+    overlay.height = video.videoHeight || 240;
+  }
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  for (const l of hands) {
+    octx.strokeStyle = '#a9d9d0cc';
+    octx.lineWidth = 2;
+    octx.beginPath();
+    for (const [a, b] of HAND_CONNECTIONS) {
+      octx.moveTo(l[a].x * overlay.width, l[a].y * overlay.height);
+      octx.lineTo(l[b].x * overlay.width, l[b].y * overlay.height);
+    }
+    octx.stroke();
+
+    octx.fillStyle = '#fff';
+    for (let i = 0; i < l.length; i++) {
+      octx.beginPath();
+      octx.arc(l[i].x * overlay.width, l[i].y * overlay.height, i === 8 || i === 4 ? 4 : 2, 0, Math.PI * 2);
+      octx.fill();
+    }
+  }
+}
+
+function classifyGesture(l) {
+  const pinchDist = Math.hypot(l[4].x - l[8].x, l[4].y - l[8].y);
+  if (pinchDist < 0.068) return 'pinch';
+
+  const wrist = l[0];
+  const tips = [8, 12, 16, 20];
+  const pips = [6, 10, 14, 18];
+  let extended = 0;
+  for (let i = 0; i < 4; i++) {
+    const tipD = Math.hypot(l[tips[i]].x - wrist.x, l[tips[i]].y - wrist.y);
+    const pipD = Math.hypot(l[pips[i]].x - wrist.x, l[pips[i]].y - wrist.y);
+    if (tipD > pipD * 1.12) extended++;
+  }
+  if (extended >= 3) return 'open';
+  if (extended <= 1) return 'fist';
+  return 'point';
+}
+
+function handScreenPoint(l, landmarkIdx = 8) {
+  return { x: (1 - l[landmarkIdx].x) * innerWidth, y: l[landmarkIdx].y * innerHeight };
+}
+
+function handLoop() {
+  if (!handMode || !tracker) return;
+  handRafId = requestAnimationFrame(handLoop);
+  if (video.readyState < 2 || trackingBusy) return;
+
+  trackingBusy = true;
+  try {
+    const result = tracker.detectForVideo(video, performance.now());
+    const hands = result.landmarks || [];
+    drawHandOverlay(hands);
+
+    if (hands.length >= 2) {
+      const a = handScreenPoint(hands[0], 9);
+      const b = handScreenPoint(hands[1], 9);
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (twoStartDist === null) {
+        twoStartDist = Math.max(80, d);
+        twoStartScale = object.scale.x;
+      }
+      const nextScale = THREE.MathUtils.clamp((twoStartScale * d) / twoStartDist, 0.55, 1.8);
+      object.scale.setScalar(nextScale);
+      $('#gestureLabel').textContent = 'TWO HANDS · STRETCH / COMPRESS';
+      prevHandPt = null;
+      prevHandWorld = null;
+      prevHandGesture = 'two';
+    } else if (hands.length === 1) {
+      twoStartDist = null;
+      const h = hands[0];
+      const gesture = classifyGesture(h);
+      const pt = handScreenPoint(h, gesture === 'pinch' ? 4 : 8);
+
+      if (gesture !== prevHandGesture) {
+        if (gesture === 'pinch' || gesture === 'open' || gesture === 'fist') snapshot();
+        prevHandWorld = null;
+        prevHandGesture = gesture;
+      }
+
+      const hit = hitObject(pt.x, pt.y);
+      if (gesture === 'pinch') {
+        $('#gestureLabel').textContent = 'PINCH · GRAB & PULL';
+        if (hit && !prevHandWorld) prevHandWorld = hit.point.clone();
+        if (prevHandWorld && prevHandPt) {
+          const dx = (pt.x - prevHandPt.x) * 0.014;
+          const dy = -(pt.y - prevHandPt.y) * 0.014;
+          const delta = new THREE.Vector3(dx, dy, 0);
+          if (delta.lengthSq() > 0.00001) {
+            deformWorld(prevHandWorld, 'grab', 1.15, delta);
+            prevHandWorld.add(delta);
+          }
+        }
+      } else if (gesture === 'open') {
+        $('#gestureLabel').textContent = 'OPEN PALM · PUSH OUTWARD';
+        if (hit) deformWorld(hit.point, 'push', 0.45, null);
+      } else if (gesture === 'fist') {
+        $('#gestureLabel').textContent = 'FIST · PRESS INWARD';
+        if (hit) deformWorld(hit.point, 'indent', 0.55, null);
+      } else {
+        $('#gestureLabel').textContent = 'POINT · USING ' + activeTool.toUpperCase();
+        if (hit) deformWorld(hit.point, activeTool, 0.5, null);
+      }
+      prevHandPt = pt;
+    } else {
+      prevHandPt = null;
+      prevHandWorld = null;
+      prevHandGesture = null;
+      twoStartDist = null;
+      $('#gestureLabel').textContent = 'SHOW YOUR HANDS TO THE CAMERA';
+    }
+  } catch (err) {
+    console.warn('Hand tracking frame error:', err);
+  } finally {
+    trackingBusy = false;
+  }
+}
+
+function stopCamera() {
+  handMode = false;
+  cancelAnimationFrame(handRafId);
+  if (stream) {
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  $('#camBox').style.display = 'none';
+  $('#dot').classList.remove('live', 'warn');
+  $('#connection').textContent = 'DESKTOP / TOUCH MODE';
+  $('#cameraBtn').textContent = '◎ ENABLE HAND TRACKING';
+  $('#gestureLabel').textContent = toolLabels[activeTool];
+}
+
+async function createTracker(vision, files) {
+  const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+  try {
+    return await vision.HandLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+      runningMode: 'VIDEO',
+      numHands: 2
+    });
+  } catch (gpuErr) {
+    console.warn('GPU delegate unavailable, falling back to CPU:', gpuErr);
+    return await vision.HandLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+      runningMode: 'VIDEO',
+      numHands: 2
+    });
+  }
+}
+
+async function toggleCamera() {
+  if (handMode) return stopCamera();
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    notify('REQUIRES HTTPS OR LOCALHOST');
+    $('#connection').textContent = 'SECURE CONTEXT REQUIRED';
+    $('#dot').classList.add('warn');
+    return;
+  }
+
+  const btn = $('#cameraBtn');
+  btn.disabled = true;
+  btn.textContent = 'STARTING CAMERA…';
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    await video.play();
+
+    if (!tracker) {
+      btn.textContent = 'LOADING HAND MODEL…';
+      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+      const files = await vision.FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+      );
+      tracker = await createTracker(vision, files);
+    }
+
+    handMode = true;
+    $('#camBox').style.display = 'block';
+    $('#dot').classList.remove('warn');
+    $('#dot').classList.add('live');
+    $('#connection').textContent = 'HAND TRACKING ACTIVE';
+    btn.textContent = '■ STOP HAND TRACKING';
+    btn.disabled = false;
+    notify('HAND TRACKING READY');
+    handLoop();
+  } catch (e) {
+    console.error(e);
+    stopCamera();
+    btn.disabled = false;
+    btn.textContent = 'RETRY HAND TRACKING';
+    $('#dot').classList.add('warn');
+    $('#connection').textContent = 'CAMERA UNAVAILABLE';
+    notify('CAMERA OR MODEL FAILED');
+  }
+}
+
+$('#cameraBtn').onclick = toggleCamera;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  if (autoSpin && mode !== 'orbit') object.rotation.y += 0.004;
+  keyLight.position.x = Math.sin(t * 0.18) * 4.2;
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+});
+
+setTimeout(() => {
+  const l = $('#loading');
+  l.style.opacity = 0;
+  setTimeout(() => l.remove(), 450);
+}, 550);
+</script>
+</body>
+</html>
